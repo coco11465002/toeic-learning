@@ -49,7 +49,7 @@ function save(){
   return false;
  }
 }
-const state={wordSearch:'',wordCategory:'',wordShown:30,grammarSearch:'',revealed:{},rootCategory:'all',rootSearch:'',rootGroupShown:24,rootWordShown:{},rootWordSearch:{},rootRevealed:{},rootQuiz:{},rootQuizStep:{},storyLevel:{reading:'all',listening:'all'},storySearch:{reading:'',listening:''},storySort:{reading:'curriculum',listening:'curriculum'},noteSearch:'',noteRange:null,noteRouteUnit:null,learnRange:null,learnRouteUnit:null,grammarLevel:'all',paperSearch:'',storyTranslations:{},storyTranscripts:{},paperGroup:'intro',paperShown:10};
+const state={wordSearch:'',wordCategory:'',wordShown:30,grammarSearch:'',revealed:{},rootCategory:'all',rootSearch:'',rootGroupShown:24,rootWordShown:{},rootWordSearch:{},rootRevealed:{},rootQuiz:{},rootQuizStep:{},storyLevel:{reading:'all',listening:'all'},storySearch:{reading:'',listening:''},storySort:{reading:'curriculum',listening:'curriculum'},noteSearch:'',learnNoteKind:'grammar',noteRange:null,noteRouteUnit:null,learnRange:null,learnRouteUnit:null,grammarLevel:'all',paperSearch:'',storyTranslations:{},storyTranscripts:{},paperGroup:'intro',paperShown:10};
 let oldHash=location.hash||'#home',historyTrail=[],lastSpoken='',toastTimer;
 const esc=x=>String(x??'').replace(/[&<>"']/g,s=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[s]));
 const sub=x=>String(x||'').replace(/\s+/g,' ').trim();
@@ -109,9 +109,10 @@ const full=`${usage(w)}${exampleBlock(w)}${related('同義／近義詞',w.synony
 return `<div class="word-insight">${pieces}${w.base_word?`<p class="form-base-note">↳ 原形單字：<button class="mini-btn" data-route="word/${encodeURIComponent(w.base_word)}">${esc(w.base_word)}（點我查看）</button>・${esc(w.form_label||'詞形變化')}</p>`:''}${expanded?full:`<details class="more-info"><summary>查看完整例句、常見搭配與字族</summary><div class="word-insight">${full}</div></details>`}</div>`}
 function stepNav(u,step,idx){const steps=['文法','單字','例句','小練習','手寫筆記'];return `<div class="lesson-tabs">${steps.map((s,i)=>`<button class="${step===i?'active':''} ${store.completed.includes(u)?'done':''}" data-route="learn/${u}/${i}/${i===1?idx:0}">${['01','02','03','04','05'][i]} ${s}</button>`).join('')}</div>`}
 function learnHeader(u){const st=stage(u);return `<div class="learning-header"><div><span class="eyebrow">LEVEL ${st.id} · ${esc(st.title)}</span><h1>第 ${u+1} 單元 <span class="pill ${st.color}">2 個相關文法主題 · 5 個單字</span></h1><p>先學文法，再看單字與例句；理解後做練習，最後整理手寫筆記。</p></div><details class="lesson-switch no-print"><summary>切換單元（共 ${UNITS} 個）</summary>${unitPicker(u,'learn')}</details></div>`}
-function learnGrammar(u){const {lesson,partner,concepts,examples,review}=ruleFor(u);return `<div class="step-top"><div><span class="pill blue">${review?'兩個文法主題再應用':'兩個相連的文法主題'}</span><h2>${esc(lesson.title)} ＋ ${esc(partner.title)}</h2></div></div><div class="topic-pair"><div class="topic-tag coral"><small>主題 A</small><strong>${esc(lesson.title)}</strong><p>${esc(lesson.subtitle||'')}</p><button class="mini-btn" data-route="grammar/${LESSONS.indexOf(lesson)}">完整教學 ↗</button></div><div class="topic-tag mint"><small>主題 B</small><strong>${esc(partner.title)}</strong><p>${esc(partner.subtitle||'')}</p><button class="mini-btn" data-route="grammar/${LESSONS.indexOf(partner)}">完整教學 ↗</button></div></div><div class="unit-learning-note">先把這 3 個觀念聽懂即可。更多規則和完整例句都會收錄到後面的手寫筆記。</div>${concepts.map((c,i)=>`<div class="rule-note"><span class="tiny muted">${i+1} / 3 · ${esc(c.topic)}</span><strong>${esc(c.title)}</strong><p>${esc(c.detail)}</p></div>`).join('')}<h3 class="learning-mini-heading">把兩個主題放進例句</h3>${examples.slice(0,4).map((x,i)=>grammarExample(x,i)).join('')}<div class="step-actions"><button class="btn btn-ghost" data-route="home">回首頁</button><button class="btn btn-primary" data-route="learn/${u}/1/0">繼續學 5 個單字 →</button></div>`}
-function learnWord(u,idx){const w=getWords(u)[idx];if(!w)return `<div class="panel"><h2>這個單元沒有單字資料</h2></div>`;const key=`${u}:${idx}`,revealed=!!state.revealed[key];return `<div class="word-focus-head"><span class="pill peach">新單字 ${idx+1} / ${getWords(u).length}</span><span class="muted tiny">先猜意思，再翻開</span></div><div class="word-focus-box"><span class="word-number">VOCABULARY · ${esc(w.category||'基礎')}</span><h2 class="word-english">${esc(w.word)}</h2>${playBtn(w.word,'播放英文')}<div style="margin-top:19px"><span class="detail-label">🧩 拆分記憶</span>${chunksHtml(w)}</div>${morphMembership(w,true)}${revealed?`<div class="reveal-card"><div class="word-type">${esc(w.pos||'詞性待補')}</div><div class="meaning">${esc(w.meaning)}</div>${wordDetails(w,false)}</div>`:`<button class="btn btn-mint" data-reveal="${key}">翻開中文與用法 👀</button>`}</div><div class="step-actions"><button class="btn btn-ghost" data-route="learn/${u}/${idx===0?0:1}/${idx===0?0:idx-1}">← ${idx===0?'文法':'上一個'}</button><button class="btn btn-primary" data-route="learn/${u}/${idx===getWords(u).length-1?2:1}/${idx===getWords(u).length-1?0:idx+1}">${idx===getWords(u).length-1?'看例句 →':'下一個字 →'}</button></div>`}
-function learnExamples(u){const pack=ruleFor(u);const examples=pack.examples.slice(0,10).map(x=>({...x,label:'文法例句'}));getWords(u).forEach(w=>examplesFor(w).slice(0,2).forEach(x=>examples.push({...x,label:'單字例句',topic:w.word}))); return `<div class="step-top"><div><span class="pill mint">把句子聽熟</span><h2>兩個文法主題的例句</h2></div></div><p>先讀英文，再聽一次、對照中文。每次只理解一個句子；文法與單字的重點會用色塊標示；整個單元的例句也會收在筆記中。</p>${examples.map((x,i)=>x.label==='單字例句'?`<div class="example-row highlighted-example"><div><span class="tiny muted">單字 ${esc(x.topic)} · ${i+1}</span><br><strong>${wordPaint(x.en,WORD_MAP.get((x.topic||'').toLowerCase())||{word:x.topic})}</strong><span>${esc(x.zh)}</span></div>${playBtn(x.en,'聽例句')}</div>`:grammarExample(x,i)).join('')}<div class="step-actions"><button class="btn btn-ghost" data-route="learn/${u}/1/${getWords(u).length-1}">← 單字</button><button class="btn btn-primary" data-route="learn/${u}/3">立即小練習 →</button></div>`}
+function learnGrammar(u){const {lesson,partner,concepts,examples,review}=ruleFor(u);return `<div class="step-top"><div><span class="pill blue">${review?'兩個文法主題再應用':'兩個相連的文法主題'}</span><h2>${esc(lesson.title)} ＋ ${esc(partner.title)}</h2></div></div><div class="topic-pair"><div class="topic-tag coral"><small>主題 A</small><strong>${esc(lesson.title)}</strong><p>${esc(lesson.subtitle||'')}</p><button class="mini-btn" data-route="grammar/${LESSONS.indexOf(lesson)}">完整教學 ↗</button></div><div class="topic-tag mint"><small>主題 B</small><strong>${esc(partner.title)}</strong><p>${esc(partner.subtitle||'')}</p><button class="mini-btn" data-route="grammar/${LESSONS.indexOf(partner)}">完整教學 ↗</button></div></div><div class="unit-learning-note">先把這 3 個觀念聽懂即可。完整規則與更多例句可隨時開啟本單元的文法筆記，不必等到最後一步。</div>
+ <div class="context-note-prompt context-grammar no-print"><div><strong>✎ 對應這堂文法課的筆記</strong><p>${esc(lesson.title)} ＋ ${esc(partner.title)}｜完整規則、多個例句、中翻英與 A4 列印</p></div><button class="btn btn-mint" data-route="study-note/grammar/${u}">開啟文法筆記 ↗</button></div>${concepts.map((c,i)=>`<div class="rule-note"><span class="tiny muted">${i+1} / 3 · ${esc(c.topic)}</span><strong>${esc(c.title)}</strong><p>${esc(c.detail)}</p></div>`).join('')}<h3 class="learning-mini-heading">把兩個主題放進例句</h3>${examples.slice(0,4).map((x,i)=>grammarExample(x,i)).join('')}<div class="step-actions"><button class="btn btn-ghost" data-route="home">回首頁</button><button class="btn btn-primary" data-route="learn/${u}/1/0">繼續學 5 個單字 →</button></div>`}
+function learnWord(u,idx){const w=getWords(u)[idx];if(!w)return `<div class="panel"><h2>這個單元沒有單字資料</h2></div>`;const key=`${u}:${idx}`,revealed=!!state.revealed[key];return `<div class="word-focus-head"><span class="pill peach">新單字 ${idx+1} / ${getWords(u).length}</span><span class="muted tiny">先猜意思，再翻開</span></div><div class="word-focus-box"><span class="word-number">VOCABULARY · ${esc(w.category||'基礎')}</span><h2 class="word-english">${esc(w.word)}</h2>${playBtn(w.word,'播放英文')}<div style="margin-top:19px"><span class="detail-label">🧩 拆分記憶</span>${chunksHtml(w)}</div>${morphMembership(w,true)}${revealed?`<div class="reveal-card"><div class="word-type">${esc(w.pos||'詞性待補')}</div><div class="meaning">${esc(w.meaning)}</div>${wordDetails(w,false)}</div>`:`<button class="btn btn-mint" data-reveal="${key}">翻開中文與用法 👀</button>`}</div><div class="context-note-prompt context-vocab no-print"><div><strong>Aa 這個單字的單元筆記</strong><p>第 ${u+1} 單元共有 ${getWords(u).length} 個字：${esc(getWords(u).map(x=>x.word).join('、'))}。目前學的是「${esc(w.word)}」。</p></div><button class="btn btn-mint" data-route="study-note/vocab/${u}/${idx}">開啟單字筆記 ↗</button></div><div class="step-actions"><button class="btn btn-ghost" data-route="learn/${u}/${idx===0?0:1}/${idx===0?0:idx-1}">← ${idx===0?'文法':'上一個'}</button><button class="btn btn-primary" data-route="learn/${u}/${idx===getWords(u).length-1?2:1}/${idx===getWords(u).length-1?0:idx+1}">${idx===getWords(u).length-1?'看例句 →':'下一個字 →'}</button></div>`}
+function learnExamples(u){const pack=ruleFor(u);const examples=pack.examples.slice(0,10).map(x=>({...x,label:'文法例句'}));getWords(u).forEach(w=>examplesFor(w).slice(0,2).forEach(x=>examples.push({...x,label:'單字例句',topic:w.word}))); return `<div class="step-top"><div><span class="pill mint">把句子聽熟</span><h2>兩個文法主題的例句</h2></div></div><p>先讀英文，再聽一次、對照中文。每次只理解一個句子；文法與單字的重點會用色塊標示；整個單元的例句也會收在筆記中。</p>${examples.map((x,i)=>x.label==='單字例句'?`<div class="example-row highlighted-example"><div><span class="tiny muted">單字 ${esc(x.topic)} · ${i+1}</span><br><strong>${wordPaint(x.en,WORD_MAP.get((x.topic||'').toLowerCase())||{word:x.topic})}</strong><span>${esc(x.zh)}</span></div>${playBtn(x.en,'聽例句')}</div>`:grammarExample(x,i)).join('')}<div class="context-note-inline-buttons no-print"><span>需要對照筆記？</span><button class="mini-btn" data-route="study-note/grammar/${u}">文法筆記</button><button class="mini-btn" data-route="study-note/vocab/${u}/0">單字筆記</button></div><div class="step-actions"><button class="btn btn-ghost" data-route="learn/${u}/1/${getWords(u).length-1}">← 單字</button><button class="btn btn-primary" data-route="learn/${u}/3">立即小練習 →</button></div>`}
 function quizData(u){
  const words=getWords(u),pack=ruleFor(u),set=[];
  for(let i=0;i<Math.min(2,words.length);i++){
@@ -132,7 +133,7 @@ function quizData(u){
 }
 function quizItem(q,key,idx){const m=String(key).match(/^p(\d+)q(\d+)$/);const a=m?(store.paperAnswers[PAPERS[Number(m[1])]?.id]||{})[Number(m[2])]:store.answers[key];return `<div class="practice-card"><span class="pill ${idx%2?'blue':'peach'}">第 ${idx+1} 題 · ${esc(q.kind)}</span><h3 style="white-space:pre-line">${esc(q.stem)}</h3>${q.audio?playBtn(q.audio,'聽英文'):'<span class="tiny muted">閱讀題：先閱讀英文再作答</span>'}<div class="options" style="margin-top:15px">${q.options.map((op,i)=>`<button class="option ${a!==undefined?(i===q.correct?'correct':i===a?'incorrect':''):''}" data-study-answer="${esc(key)}" data-answer="${i}" ${a!==undefined?'disabled':''}><b>${'ABCD'[i]}.</b> ${esc(op)}</button>`).join('')}</div>${a!==undefined?`<div class="explain"><strong>${a===q.correct?'✓ 答對了！':'再記住一次就好'}　正確答案：${'ABCD'[q.correct]}</strong><p>${esc(q.explanation)}</p>${q.detail?`<p>${esc(q.detail)}</p>`:''}${q.details?.map((x,i)=>`<div><b>${'ABCD'[i]}.</b> ${esc(x)}</div>`).join('')||''}${q.transcript?`<details class="listening-transcript"><summary>查看聽力逐字稿</summary><p>${esc(q.transcript)}</p></details>`:''}</div>`:''}</div>`}
 function learnQuiz(u){const qs=quizData(u);const done=qs.filter((x,i)=>store.answers[`u${u}q${i}`]!==undefined).length;return `<div class="step-top"><div><span class="pill yellow">不用急著考多益</span><h2>${qs.length} 題小練習</h2></div><span class="tiny muted">已作答 ${done} / ${qs.length}</span></div><p>兩個文法主題都會出題，再搭配單字理解；答錯可以對照中文解釋重新看一次。</p>${qs.map((q,i)=>quizItem(q,`u${u}q${i}`,i)).join('')}${done?`<button class="mini-btn" data-reset-unit="${u}">↻ 重新練習本單元</button>`:''}<div class="step-actions"><button class="btn btn-ghost" data-route="learn/${u}/2">← 重聽例句</button><button class="btn btn-primary" data-route="learn/${u}/4">整理手寫筆記 →</button></div>`}
-function noteText(u){
+function noteText(u,kind="all"){
  const {lesson,partner,concepts,examples}=ruleFor(u),words=getWords(u);
  const lines=[`✎ 第 ${u+1} 單元｜我的英文學習手帳`,`日期：____________`,`本單元兩個主題：${lesson.title} ／ ${partner.title}`,'','════ 文法筆記｜先懂，再比較 ════',`〔主題 A〕${lesson.title}`,...(lesson.paragraphs||[]),`〔主題 B〕${partner.title}`,...(partner.paragraphs||[]),'','〔本次 3 個學習觀念〕'];
  concepts.forEach((c,i)=>lines.push(`${i+1}. ${c.title}（${c.topic}）`,`   ${c.detail}`));
@@ -152,9 +153,15 @@ function noteText(u){
   lines.push('   我自己造句：___________________________________','');
  });
  lines.push('〔讀完後試試〕□ 遮中文想意思　□ 朗讀例句　□ 自己造句');
- return lines.join('\n');
+ const text=lines.join('\n');
+ if(kind==='all')return text;
+ const pivot=text.indexOf('════ 單字筆記｜');
+ if(pivot<0)return text;
+ if(kind==='grammar')return text.slice(0,pivot).trim();
+ if(kind==='vocab')return `✎ 第 ${u+1} 單元｜單字學習筆記\n`+text.slice(pivot).trim();
+ return text;
 }
-function noteHtml(u){
+function noteHtml(u,kind='all',focusIdx=-1){
  const {lesson,partner,concepts,examples}=ruleFor(u),words=getWords(u);
  const conceptCards=concepts.map((c,i)=>`<div class="scribble-rule study-concept"><span class="ink-number">${String(i+1).padStart(2,'0')}</span><div><span class="note-topic-label">${esc(c.topic)}</span><b class="marker-underline">${esc(c.title)}</b><p>${esc(c.detail)}</p></div></div>`).join('');
  const examplesHTML=examples.slice(0,10).map((x,i)=>`<div class="hand-example"><span class="small-bubble">${i+1}</span><div><span class="note-topic-label">${esc(x.topic)}</span><b>${grammarPaint(x.en,x.topic)}</b><small>${esc(x.zh)}</small></div></div>`).join('');
@@ -162,9 +169,9 @@ function noteHtml(u){
  const intro=[{l:lesson,label:'A'},{l:partner,label:'B'}].map(x=>`<div class="grammar-explain-block"><strong><span class="note-topic-pill">主題 ${x.label}</span> ${esc(x.l.title)}</strong>${(x.l.paragraphs||[]).slice(0,2).map(y=>`<p>${esc(y)}</p>`).join('')}</div>`).join('');
  const entries=words.map((w,i)=>{
   const common=collocations(w).slice(0,2),examples=examplesFor(w).slice(0,2),relatedWord=enriched(w).synonyms?.[0],antonym=enriched(w).antonyms?.[0],note=usefulNote(w);
-  return `<div class="hand-word"><span class="hand-word-num">${i+1}</span><div class="hand-word-main"><div class="hand-word-head"><strong>${esc(w.word)}</strong><span>${esc(w.pos||'')}</span></div><div class="hand-word-meaning">${esc(w.meaning)}</div><div class="hand-word-split">🧩 拼字記憶：${esc(spl(w).join(' / '))}</div><div class="hand-word-class">🧬 分類：${esc(morphBrief(w))}</div>${common.map(c=>`<div class="hand-word-usage"><b>搭配：</b>${wordPaint(c.en,w)}　<span>${esc(c.zh)}</span></div>`).join('')}${examples.map((x,j)=>`<div class="hand-word-usage"><b>例句 ${j+1}：</b>${wordPaint(x.en,w)}<br><span>中文：${esc(x.zh)}</span></div>`).join('')}${relatedWord?`<div class="hand-word-usage"><b>近義字：</b>${esc(relatedWord[0])}（${esc(relatedWord[1])}）</div>`:''}${antonym?`<div class="hand-word-usage"><b>反義／對比：</b>${esc(antonym[0])}（${esc(antonym[1])}）</div>`:''}${w.base_word?`<div class="hand-word-usage"><b>原形：</b>${esc(w.base_word)}（${esc(w.form_label||'詞形變化')}）</div>`:''}${note?`<div class="hand-word-usage"><b>補充：</b>${esc(note)}</div>`:''}<div class="write-my-own"><b>我造句：</b><span class="writing-line"></span></div><div class="note-write-lines" aria-hidden="true"><i></i></div></div></div>`;
+  return `<div class="hand-word ${focusIdx===i?'hand-word-focused':''}"><span class="hand-word-num">${i+1}</span>${focusIdx===i?'<span class="current-word-flag">正在學這個字</span>':''}<div class="hand-word-main"><div class="hand-word-head"><strong>${esc(w.word)}</strong><span>${esc(w.pos||'')}</span></div><div class="hand-word-meaning">${esc(w.meaning)}</div><div class="hand-word-split">🧩 拼字記憶：${esc(spl(w).join(' / '))}</div><div class="hand-word-class">🧬 分類：${esc(morphBrief(w))}</div>${common.map(c=>`<div class="hand-word-usage"><b>搭配：</b>${wordPaint(c.en,w)}　<span>${esc(c.zh)}</span></div>`).join('')}${examples.map((x,j)=>`<div class="hand-word-usage"><b>例句 ${j+1}：</b>${wordPaint(x.en,w)}<br><span>中文：${esc(x.zh)}</span></div>`).join('')}${relatedWord?`<div class="hand-word-usage"><b>近義字：</b>${esc(relatedWord[0])}（${esc(relatedWord[1])}）</div>`:''}${antonym?`<div class="hand-word-usage"><b>反義／對比：</b>${esc(antonym[0])}（${esc(antonym[1])}）</div>`:''}${w.base_word?`<div class="hand-word-usage"><b>原形：</b>${esc(w.base_word)}（${esc(w.form_label||'詞形變化')}）</div>`:''}${note?`<div class="hand-word-usage"><b>補充：</b>${esc(note)}</div>`:''}<div class="write-my-own"><b>我造句：</b><span class="writing-line"></span></div><div class="note-write-lines" aria-hidden="true"><i></i></div></div></div>`;
  }).join('');
- return `<div class="notebook-spread notebook-detailed" id="note-content" aria-label="第 ${u+1} 單元的詳細文法與單字手帳">
+ const complete=`<div class="notebook-spread notebook-detailed" id="note-content" aria-label="第 ${u+1} 單元的詳細文法與單字手帳">
  <style media="print">@page{@top-right{content:"第 ${u+1} 單元 · 學習講義";font-family:"Noto Sans CJK TC",sans-serif;font-weight:600;font-size:8pt;color:#576f80}}</style>
  <article class="notebook-sheet sheet-grammar">
   <div class="notebook-holes" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="paper-sticker sticker-coral" aria-hidden="true">✿</div>
@@ -191,8 +198,73 @@ function noteHtml(u){
   <div class="word-notebook-collection">${entries}</div>
   <footer class="note-summary"><b>再試試這三件事</b><span>□ 遮中文想意思　□ 聽英文跟讀　□ 挑兩個字自己造句</span></footer>
  </article></div>`;
+ if(kind==='all')return complete;
+ const first=complete.indexOf('<article class="notebook-sheet sheet-grammar">');
+ const second=complete.indexOf('<article class="notebook-sheet sheet-vocab">');
+ const tail=complete.lastIndexOf('</div>');
+ if(first<0||second<0||tail<0)return complete;
+ const pre=complete.slice(0,first).replace('notebook-detailed','notebook-detailed notebook-single');
+ const chosen=kind==='grammar'?complete.slice(first,second):complete.slice(second,tail);
+ return pre+chosen+'</div>';
 }
-function learnNotes(u){return `<div class="step-top"><div><span class="pill peach">✎ NOTEBOOK TIME</span><h2>我的完整課堂筆記</h2></div></div><p class="notebook-intro">本單元有兩個相關文法主題與完整規則、六到十組中英例句、易錯提醒、四題中翻英；下方另有五個單字的拆分、變化及例句筆記。依照順序慢慢抄，不用一次抄完。</p>${noteHtml(u)}<div class="step-actions"><button class="btn btn-ghost" data-copy-note="${u}">複製完整文字筆記</button><button class="btn btn-ghost" data-print-note>列印手帳頁</button><button class="btn btn-primary" data-complete="${u}">${store.completed.includes(u)?'已完成，下一單元 →':'完成今天的學習 ✓'}</button></div>`}
+function bulkNotesControls(){return `<details class="bulk-notes-panel no-print"><summary><span class="bulk-notes-title">一次下載全部筆記（1,200 單元）</span><small>已整理成 A4 PDF，每 100 單元一本。點開選擇要下載的筆記類型。</small></summary>
+ <div class="bulk-notes-actions"><button type="button" class="btn btn-mint" data-bulk-notes="grammar">下載全部文法筆記（12 冊 ZIP）</button><button type="button" class="btn btn-ghost" data-bulk-notes="vocab">下載全部單字筆記（12 冊 ZIP）</button><button type="button" class="btn btn-primary" data-bulk-notes="all">兩種全部下載（24 冊 ZIP）</button></div>
+ <p class="bulk-notes-help">內含可獨立開啟與列印的 A4 PDF。由於資料較多，建議使用電腦下載，且請不要在下載途中關閉頁面。</p>
+ <p class="bulk-notes-status" role="status" aria-live="polite">尚未開始下載。</p></details>`;}
+const NOTE_BULK_FILES={grammar:Array.from({length:12},(_,i)=>`文法筆記_第${String(i*100+1).padStart(4,'0')}-${String((i+1)*100).padStart(4,'0')}單元.pdf`),vocab:Array.from({length:12},(_,i)=>`單字筆記_第${String(i*100+1).padStart(4,'0')}-${String((i+1)*100).padStart(4,'0')}單元.pdf`)};
+let bulkNotesDownloading=false;
+async function downloadBulkNotes(kind){
+ if(bulkNotesDownloading)return;
+ if(!window.JSZip){toast('完整筆記下載元件尚未載入，請重新整理頁面');return;}
+ const types=kind==='all'?['grammar','vocab']:[kind];if(!types.every(x=>NOTE_BULK_FILES[x]))return;
+ const files=types.flatMap(t=>NOTE_BULK_FILES[t].map(file=>({type:t,file})));
+ const setStatus=(msg)=>document.querySelectorAll('.bulk-notes-status').forEach(x=>{x.textContent=msg});
+ const buttons=[...document.querySelectorAll('[data-bulk-notes]')];
+ bulkNotesDownloading=true;buttons.forEach(x=>{x.disabled=true;x.setAttribute('aria-busy','true')});
+ try{
+  const zip=new JSZip();
+  for(let i=0;i<files.length;i++){
+   const {type,file}=files[i];
+   setStatus(`下載中：${i+1} / ${files.length} 冊｜${file}`);
+   const response=await fetch('downloads/'+encodeURIComponent(file));
+   if(!response.ok)throw new Error(`找不到 ${file}（HTTP ${response.status}）。請確認 downloads 資料夾已完整上傳 GitHub。`);
+   zip.file((type==='grammar'?'文法筆記':'單字筆記')+'/'+file,await response.blob());
+  }
+  const readme='小步學英文 · A4 學習筆記\n\n每 100 單元一冊。\n文法與單字是依第十八版實際課程內容產生，請用 PDF 閱讀器開啟或列印。\n印表機設定：A4 直式、實際大小／縮放 100%。\n'.replace(/\\n/g,'\n');
+  zip.file('閱讀說明.txt',readme);
+  setStatus('所有 PDF 已取得，正在整理 ZIP 壓縮檔……');
+  const blob=await zip.generateAsync({type:'blob',compression:'STORE'},progress=>{if(progress.percent>0)setStatus(`正在整理 ZIP：${Math.floor(progress.percent)}%`)});
+  const link=document.createElement('a');link.href=URL.createObjectURL(blob);link.download=kind==='grammar'?'TOEIC_全部文法筆記_1200單元.zip':kind==='vocab'?'TOEIC_全部單字筆記_1200單元.zip':'TOEIC_全部文法與單字筆記_1200單元.zip';
+  document.body.appendChild(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(link.href),60000);
+  setStatus(`已開始下載：${files.length} 冊、涵蓋全部 1,200 個單元。`);
+ }catch(err){console.error('Bulk notebook download:',err);setStatus(`下載未完成：${err.message||'請檢查網路後重試。'}`);toast('完整筆記下載失敗，請查看畫面提示');}
+ finally{bulkNotesDownloading=false;buttons.forEach(x=>{x.disabled=false;x.removeAttribute('aria-busy')})}
+}
+function learnNotes(u){
+ const kind=state.learnNoteKind==='vocab'?'vocab':'grammar',pair=ruleFor(u),words=getWords(u);
+ return `<div class="step-top"><div><span class="pill peach">✎ NOTEBOOK TIME</span><h2>第 ${u+1} 單元｜對應課程筆記</h2></div></div>
+ <p class="notebook-intro">文法課看文法筆記；單字課看單字筆記。請選擇正在學的部分。若想一次查看兩份，獨立筆記仍保留在「查教材」。</p>
+ <div class="context-note-switch no-print" role="group" aria-label="選擇本單元筆記">
+ <button type="button" class="${kind==='grammar'?'selected':''}" data-note-tab="grammar" aria-pressed="${kind==='grammar'}">✎ 文法筆記<span>${esc(pair.lesson.title)} ＋ ${esc(pair.partner.title)}</span></button>
+ <button type="button" class="${kind==='vocab'?'selected':''}" data-note-tab="vocab" aria-pressed="${kind==='vocab'}">Aa 單字筆記<span>${esc(words.map(w=>w.word).join(' · '))}</span></button></div>
+ ${noteHtml(u,kind)}
+ <div class="step-actions"><button class="btn btn-ghost" data-copy-note="${u}:${kind}">複製目前${kind==='grammar'?'文法':'單字'}筆記</button><button class="btn btn-ghost" data-print-note>列印目前${kind==='grammar'?'文法':'單字'}筆記</button><button class="btn btn-primary" data-complete="${u}">${store.completed.includes(u)?'已完成，下一單元 →':'完成今天的學習 ✓'}</button></div>
+ <div class="context-notes-standalone no-print"><button class="text-button" data-route="notes/${u}">查看原本的完整獨立筆記（文法＋單字） ↗</button></div>${bulkNotesControls()}`;
+}
+function studyNotePage(r){
+ const kind=r[1]==='vocab'?'vocab':'grammar';
+ const u=clip(Number(r[2]??store.unit),0,UNITS-1),words=getWords(u),pair=ruleFor(u);
+ const idx=clip(Number(r[3]??0),0,Math.max(words.length-1,0));
+ const word=words[idx];
+ const target=kind==='grammar'?`learn/${u}/0`:`learn/${u}/1/${idx}`;
+ return `<header class="library-header no-print study-note-heading"><span class="eyebrow">LESSON NOTES · 第 ${u+1} 單元</span>
+ <h1>${kind==='grammar'?'本單元文法筆記':'本單元單字筆記'}</h1>
+ <p>${kind==='grammar'?`本頁對應目前文法課的「${esc(pair.lesson.title)}」與「${esc(pair.partner.title)}」。只顯示這兩個主題的完整規則、例句與練習。`:`本頁只收錄第 ${u+1} 單元的 ${words.length} 個單字${word?`，並標出剛才正在學的 ${esc(word.word)}`:''}；包含中文、詞性、拆分、搭配、例句與造句空間。`}</p>
+ </header><div class="context-note-toolbar no-print"><button class="btn btn-ghost" data-route="${target}">← 返回正在學的${kind==='grammar'?'文法':'單字'}</button><button class="btn btn-mint" data-print-note>列印這份 A4 ${kind==='grammar'?'文法':'單字'}筆記</button><button class="btn btn-ghost" data-copy-note="${u}:${kind}">複製文字筆記</button></div>
+ ${bulkNotesControls()}
+ ${noteHtml(u,kind,kind==='vocab'?idx:-1)}
+ <div class="context-notes-standalone no-print"><button class="text-button" data-route="notes/${u}">原本獨立筆記仍保留：查看文法＋單字完整版本 ↗</button></div>`;
+}
 function learnPage(r){const u=clip(r[1]===undefined?store.unit:Number(r[1]),0,UNITS-1),step=clip(r[2]===undefined?0:Number(r[2]),0,4),idx=clip(Number(r[3]||0),0,4);store.unit=u;store.lastLearn=`learn/${u}/${step}/${idx}`;save();const blocks=[()=>learnGrammar(u),()=>learnWord(u,idx),()=>learnExamples(u),()=>learnQuiz(u),()=>learnNotes(u)];return `${learnHeader(u)}${stepNav(u,step,idx)}<section class="panel learn-panel" aria-label="本單元內容">${blocks[step]()}</section><div class="section-header"><p class="tiny muted">需要再看其他單字時，可以打開單字庫。</p><button class="text-button" data-route="words">有需要時查單字庫 ↗</button></div>`}
 function homePage(){
  const u=clip(store.unit,0,UNITS-1);
@@ -207,7 +279,7 @@ function toolsPage(){return `<header class="library-header"><span class="eyebrow
  <button class="v11-tool-card tool-lilac" data-route="grammar"><span class="tool-icon">✎</span><div><h2>文法庫</h2><p>${LESSONS.length} 個文法主題。有不清楚的規則可以回來看例句。</p><small>查文法 →</small></div></button>
  <button class="v11-tool-card tool-yellow" data-route="notes"><span class="tool-icon">✎</span><div><h2>我的英文筆記</h2><p>每單元兩個文法主題、完整規則與多個例句，還有五個單字的詞性與用法。</p><small>開啟筆記 →</small></div></button></div><div class="v11-tool-tip"><strong>不確定從哪裡開始？</strong> 正常上課直接按「開始學習」，工具箱是遇到疑問時才來查。</div>`}
 function wordsPage(){const q=state.wordSearch.trim().toLowerCase(),c=state.wordCategory;let a=priority.filter(w=>(!c||w.category===c)&&(!q||w.word.toLowerCase().includes(q)||w.meaning.includes(q))),shown=a.slice(0,state.wordShown);const categories=[...new Set(WORDS.map(x=>x.category).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'zh-Hant'));return `<header class="library-header"><span class="eyebrow">MY VOCABULARY SHELF</span><h1>單字庫 <span class="pill peach">${WORDS.length.toLocaleString()} 字</span></h1><p>查單字時可以看完整搭配與詞族；正式學習還是建議從每天 5 個字開始。</p></header><div class="search-row"><input type="search" id="word-search" placeholder="搜尋英文或中文，例如：office、員工" value="${esc(state.wordSearch)}"><select id="category-search"><option value="">所有類別</option>${categories.map(x=>`<option ${x===c?'selected':''}>${esc(x)}</option>`).join('')}</select></div><div class="tiny muted" style="margin-bottom:15px">找到 ${a.length} 筆，現在顯示 ${shown.length} 筆</div><div class="library-grid">${shown.map(w=>`<button class="vocab-tile" data-route="word/${encodeURIComponent(w.word)}"><span class="pill mint">${esc(w.pos||'單字')}</span><strong>${esc(w.word)}</strong><p>${esc(w.meaning)}</p><small>🧩 ${esc(spl(w).join(' / '))}</small><span class="vocab-morph-label">🧬 ${esc(morphBrief(w))}</span></button>`).join('')}</div>${a.length>state.wordShown?`<div class="pager"><button class="btn btn-ghost" data-more-words>再看 30 個 ↓</button></div>`:''}`}
-function wordPage(r){const w=WORD_MAP.get((r[1]||'').toLowerCase());if(!w)return `<div class="panel"><h2>找不到這個單字</h2><button class="btn btn-ghost" data-route="words">回到單字庫</button></div>`;const position=priority.indexOf(w);return `<div class="library-header"><span class="eyebrow">FOCUS ON ONE WORD</span><div class="word-detail-title"><div><h1>${esc(w.word)}</h1><span class="pill mint">${esc(w.pos||'詞性待補')}</span><span class="pill blue">${esc(w.category||'詞彙')}</span></div>${playBtn(w.word,'聽單字')}</div><p class="meaning">${esc(w.meaning)}</p></div><article class="panel word-detail-full"><span class="detail-label">一步一步記住單字</span>${morphMembership(w)}${wordDetails(w,true)}<div class="soft-recall"><strong>遮住中文，能不能說出這個字的意思？</strong><p>再聽一遍發音，從例句中找到重點色塊。</p></div></article><div class="step-actions"><button class="btn btn-ghost" data-back>← 回上一頁</button>${position>=0?`<button class="btn btn-primary" data-route="word/${encodeURIComponent(priority[(position+1)%priority.length].word)}">下一個單字 →</button>`:''}</div>`}
+function wordPage(r){const w=WORD_MAP.get((r[1]||'').toLowerCase());if(!w)return `<div class="panel"><h2>找不到這個單字</h2><button class="btn btn-ghost" data-route="words">回到單字庫</button></div>`;const position=priority.indexOf(w);return `<div class="library-header"><span class="eyebrow">FOCUS ON ONE WORD</span><div class="word-detail-title"><div><h1>${esc(w.word)}</h1><span class="pill mint">${esc(w.pos||'詞性待補')}</span><span class="pill blue">${esc(w.category||'詞彙')}</span></div>${playBtn(w.word,'聽單字')}</div><p class="meaning">${esc(w.meaning)}</p></div><article class="panel word-detail-full"><span class="detail-label">一步一步記住單字</span>${morphMembership(w)}${wordDetails(w,true)}<div class="soft-recall"><strong>遮住中文，能不能說出這個字的意思？</strong><p>再聽一遍發音，從例句中找到重點色塊。</p></div></article><div class="step-actions"><button class="btn btn-ghost" data-back>← 回上一頁</button>${position>=0?`<button class="btn btn-mint" data-route="study-note/vocab/${Math.floor(position/5)}/${position%5}">查看所屬單元的單字筆記 ↗</button><button class="btn btn-primary" data-route="word/${encodeURIComponent(priority[(position+1)%priority.length].word)}">下一個單字 →</button>`:''}</div>`}
 function grammarPage(r){if(r.length>1){const l=LESSONS[clip(Number(r[1]),0,LESSONS.length-1)];return `<header class="library-header"><span class="eyebrow">GRAMMAR LIBRARY · ${esc(l.level)}</span><h1>${esc(l.title)}</h1><p>${esc(l.subtitle)}</p></header><article class="panel"><h2>先理解基本觀念</h2>${(l.paragraphs||[]).map(x=>`<p>${esc(x)}</p>`).join('')}<div class="section-header"><h2>重要規則</h2></div>${(l.rules||[]).map(([a,b],i)=>`<div class="rule-note"><span class="tiny muted">${i+1}</span><strong>${esc(a)}</strong><p>${esc(b)}</p></div>`).join('')}<div class="section-header"><h2>例句慢慢聽</h2></div>${(l.examples||[]).map(([en,zh],i)=>grammarExample({en,zh,topic:l.title},i)).join('')}<div class="word-note-compact" style="margin-top:20px">⭐ ${esc(l.tip||'')}</div></article><div class="step-actions"><button class="btn btn-ghost" data-back>← 返回上一頁</button><button class="btn btn-primary" data-route="learn/${Math.min(LESSONS.indexOf(l)*2,UNITS-1)}/0">搭配小單元練習 →</button></div>`}
 const q=state.grammarSearch.trim().toLowerCase(),level=state.grammarLevel;const levels=[...new Set(LESSONS.map(x=>x.level).filter(Boolean))];const list=LESSONS.map((x,i)=>({...x,index:i})).filter(x=>(level==='all'||x.level===level)&&(!q||x.title.toLowerCase().includes(q)||x.subtitle.toLowerCase().includes(q)||(x.rules||[]).some(rule=>rule.join(' ').toLowerCase().includes(q))));return `<header class="library-header"><span class="eyebrow">YOUR GRAMMAR HANDBOOK</span><h1>文法庫 <span class="pill blue">${LESSONS.length} 堂</span></h1><p>課程會從基本句型慢慢加深。需要複習哪個觀念，再來這裡查。</p></header><div class="search-row filter-search"><label>搜尋文法<input type="search" id="grammar-search" placeholder="現在式、主詞、關係子句…" value="${esc(state.grammarSearch)}"></label><label>學習程度<select id="grammar-level"><option value="all">全部程度</option>${levels.map(x=>`<option value="${esc(x)}" ${x===level?'selected':''}>${esc(x)}</option>`).join('')}</select></label></div><div class="filter-result-count">找到 ${list.length} / ${LESSONS.length} 個文法主題</div><div class="grammar-grid">${list.map((l,i)=>`<button class="grammar-tile" data-route="grammar/${l.index}"><span class="pill ${i%2?'peach':'mint'}">第 ${l.index+1} 堂 · ${esc(l.level)}</span><h3>${esc(l.title)}</h3><p>${esc(l.subtitle)}</p></button>`).join('')}</div>`}
 function unitOptionTitle(u){
@@ -242,8 +314,9 @@ function unitPicker(u,kind){
 function notesPage(r){
  const u=clip(r[1]===undefined?store.unit:Number(r[1]),0,UNITS-1);
  if(state.noteRange===null||(state.noteRouteUnit!==u&&state.noteRange!=='all'&&Number(state.noteRange)!==Math.floor(u/100)))state.noteRange=Math.floor(u/100);state.noteRouteUnit=u;
- return `<header class="library-header no-print"><span class="eyebrow">✎ THE LITTLE NOTEBOOK</span><h1>我的英文手帳 <span class="title-doodle">✿</span></h1><p>文法在上、單字在下，列印時使用 A4 直式。每個單元可以依實際內容自然跨頁，不強制塞在兩張紙裡。</p></header>
+ return `<header class="library-header no-print"><span class="eyebrow">✎ THE LITTLE NOTEBOOK</span><h1>我的獨立英文手帳 <span class="title-doodle">✿</span></h1><p>這裡保留原本「文法＋單字」的完整獨立筆記，可自由選擇單元；如果正在上課，請使用課程內的「對應筆記」，只看當下所學的部分。列印使用 A4 直式。</p></header>
  <div class="note-action-area no-print">${unitPicker(u,'notes')}<div class="note-action-buttons"><span class="print-hint">列印建議：A4・直式・縮放 100%・關閉瀏覽器頁首與頁尾</span><button class="btn btn-ghost" data-copy-note="${u}">複製文字筆記</button><button class="btn btn-mint" data-print-note>列印 A4 筆記</button></div></div>
+ ${bulkNotesControls()}
  ${noteHtml(u)}`;
 }
 const PAPER_GROUPS=[{id:'intro',title:'基礎入門',sub:'熟悉詞性、be 動詞和最基礎的單字',short:'基礎'},
@@ -401,23 +474,24 @@ function render(){
  case'listening':html=r[1]?storyDetailPage('listening',r[1]):storyListPage('listening');break;
  case'roots':html=morphList();break;case'root':html=morphDetail(r);break;
  case'words':html=wordsPage();break;case'word':html=wordPage(r);break;
- case'grammar':html=grammarPage(r);break;case'notes':html=notesPage(r);break;
+ case'grammar':html=grammarPage(r);break;case'notes':html=notesPage(r);break;case'study-note':html=studyNotePage(r);break;
  case'papers':html=papersPage();break;case'paper':html=paperPage(r);break;
  default:html=homePage();top='home';
  }
  PAGE.innerHTML=html;
- const nav=(['word','words','root','roots','grammar','tools','notes'].includes(top)?'tools':['skills','reading','listening'].includes(top)?'skills':top==='paper'?'papers':top==='learn'?'home':top);
+ const nav=(top==='study-note'?'home':['word','words','root','roots','grammar','tools','notes'].includes(top)?'tools':['skills','reading','listening'].includes(top)?'skills':top==='paper'?'papers':top==='learn'?'home':top);
  document.querySelectorAll('[data-nav]').forEach(x=>x.classList.toggle('active',x.dataset.nav===nav));
  const bar=document.getElementById('history-bar');bar.hidden=top==='home';
- const labels={learn:'今日課程',tools:'單字・文法工具箱',skills:'閱讀・聽力',reading:'閱讀文章',listening:'聽力練習',word:'單字詳解',roots:'字根字族',root:'字根字族練習',words:'單字庫',grammar:'文法庫',notes:'英文筆記',papers:'練習卷',paper:'線上練習'};
+ const labels={learn:'今日課程',tools:'單字・文法工具箱',skills:'閱讀・聽力',reading:'閱讀文章',listening:'聽力練習',word:'單字詳解',roots:'字根字族',root:'字根字族練習',words:'單字庫',grammar:'文法庫',notes:'英文筆記', 'study-note':'本單元學習筆記',papers:'練習卷',paper:'線上練習'};
  document.getElementById('crumbs').textContent=labels[top]||'';
  document.title='小步學英文｜'+(bar.hidden?'首頁':(labels[top]||''));
 }
 function historyChanged(){const newHash=location.hash||'#home';if(newHash!==oldHash){if(historyTrail.length&&newHash===historyTrail[historyTrail.length-1])historyTrail.pop();else historyTrail.push(oldHash);oldHash=newHash}render();window.scrollTo({top:0,behavior:'instant'})}
 window.addEventListener('hashchange',historyChanged);
-function copyNotes(u){const txt=noteText(u);if(navigator.clipboard?.writeText)navigator.clipboard.writeText(txt).then(()=>toast('筆記已複製')).catch(()=>toast('複製失敗，請改用列印'));else toast('此瀏覽器不支援一鍵複製')}
+function copyNotes(u,kind="all"){const txt=noteText(u,kind);if(navigator.clipboard?.writeText)navigator.clipboard.writeText(txt).then(()=>toast('筆記已複製')).catch(()=>toast('複製失敗，請改用列印'));else toast('此瀏覽器不支援一鍵複製')}
 document.addEventListener('click',e=>{const b=e.target.closest('button,[data-route]');if(!b)return;
 if(b.dataset.speak!==undefined){play(b.dataset.speak);return}
+if(b.dataset.bulkNotes!==undefined){downloadBulkNotes(b.dataset.bulkNotes);return}
 if(b.dataset.storyLevel!==undefined){const [mode,level]=b.dataset.storyLevel.split(':');state.storyLevel[mode]=level;render();return}
 if(b.dataset.storyTranscript!==undefined){const id=b.dataset.storyTranscript;state.storyTranscripts[id]=!state.storyTranscripts[id];render();return}
 if(b.dataset.storyTranslate!==undefined){const id=b.dataset.storyTranslate;state.storyTranslations[id]=!state.storyTranslations[id];render();return}
@@ -441,7 +515,8 @@ if(b.dataset.studyAnswer!==undefined){const k=b.dataset.studyAnswer;const choice
 if(b.dataset.resetUnit!==undefined){const u=Number(b.dataset.resetUnit);Object.keys(store.answers).filter(k=>k.startsWith(`u${u}q`)).forEach(k=>delete store.answers[k]);save();render();toast('已清除本單元作答，可重新練習');return}
 if(b.dataset.resetPaper!==undefined){const i=Number(b.dataset.resetPaper);delete store.paperAnswers[PAPERS[i]?.id];save();go(`paper/${i}/0`);toast('已清除本回作答，可重新測試');return}
 if(b.dataset.complete!==undefined){let u=Number(b.dataset.complete);if(!store.completed.includes(u))store.completed.push(u);store.completed.sort((a,b)=>a-b);store.unit=Math.min(UNITS-1,u+1);store.lastLearn=`learn/${store.unit}/0/0`;save();go(`learn/${store.unit}/0`);toast('完成一堂！新的知識又多一點 🌱');return}
-if(b.dataset.copyNote!==undefined){copyNotes(Number(b.dataset.copyNote));return}
+if(b.dataset.noteTab!==undefined){state.learnNoteKind=b.dataset.noteTab==='vocab'?'vocab':'grammar';render();return}
+ if(b.dataset.copyNote!==undefined){const [unit,kind='all']=b.dataset.copyNote.split(':');copyNotes(Number(unit),kind);return}
 if(b.hasAttribute('data-print-note')){window.print();return}
 if(b.hasAttribute('data-unit-jump')){let val=Number(document.getElementById('unit-select')?.value);if(val>=1&&val<=UNITS)go(`learn/${val-1}/0`);else toast('請輸入 1 到 '+UNITS+' 的單元');return}
 if(b.dataset.unitDirection!==undefined){const [kind,delta]=b.dataset.unitDirection.split(':');const u=clip(Number(route()[1]??store.unit)+Number(delta),0,UNITS-1);if(kind==='notes')state.noteRange=Math.floor(u/100);else state.learnRange=Math.floor(u/100);go(kind==='notes'?`notes/${u}`:`learn/${u}/0`);return}
